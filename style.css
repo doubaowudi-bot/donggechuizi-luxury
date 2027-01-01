@@ -1227,3 +1227,38 @@ body.lux-toast-reserved #app .app-footer { order: 1; }
   transform-origin: top center;
   flex: none;
 }
+
+/* Leaderboard notes: aligned rows instead of a narrow, uneven last tile. */
+.info-grid { grid-template-columns: minmax(0,1fr); gap: 0; border: 1px solid var(--hair-soft); }
+.info-grid .privacy-tile {
+  display: grid; grid-template-columns: 5.8em minmax(0,1fr);
+  align-items: center; gap: 12px;
+  padding: 12px 14px; border: 0; font-size: .875rem; line-height: 1.5;
+}
+.info-grid .privacy-tile + .privacy-tile { border-top: 1px solid var(--hair-soft); }
+.info-grid .privacy-tile b { margin: 0; }
+.sheet .info-note { margin-top: 14px; margin-bottom: 4px; font-size: .8125rem; line-height: 1.65; letter-spacing: .02em; }
+@media (max-height: 590px) {
+  .info-grid .privacy-tile { padding: 7px 12px; gap: 10px; font-size: .8125rem; line-height: 1.4; }
+  .sheet .info-note { margin-top: 10px; line-height: 1.5; }
+}
+
+.info-grid .privacy-tile span { min-width: 0; }
+
+/* Give review answers enough width on small phones. */
+@media (max-width: 380px) {
+  [data-page=review] .choices:not(.boolean-choices) .choice { gap: 6px; letter-spacing: .01em; font-size: .9375rem; }
+  [data-page=review] .choices:not(.boolean-choices) .choice-label { text-wrap: balance; }
+  [data-page=review] .choices:not(.boolean-choices) .choice-tag { flex: none; font-size: .75rem; font-weight: 400; white-space: nowrap; }
+}
+@media (max-width: 340px) {
+  [data-page=review] .choices:not(.boolean-choices) .choice:has(.choice-tag) {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr);
+    column-gap: 8px;
+    row-gap: 0;
+    padding-block: 3px;
+  }
+  [data-page=review] .choices:not(.boolean-choices) .choice:has(.choice-tag) .choice-letter { grid-row: 1 / span 2; justify-self: center; }
+  [data-page=review] .choices:not(.boolean-choices) .choice:has(.choice-tag) .choice-tag { grid-column: 2; margin-top: 2px; line-height: 1.2; font-size: .6875rem; }
+}

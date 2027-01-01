@@ -2,7 +2,7 @@
   "use strict";
   const selector = ".guide,button:not(.brand),h1,h2,h3,.context,.eyebrow,.category,.badge,.tier-label,.ladder-sub,.poster-subtitle,.demo-top span,.demo-caption,.demo-option,.intro,.result-quote,.sheet-note,.upload-hint,.status-line,#toast";
   const dictionary = (
-    "前女友 前男友 分手前 为什么 突然提起 突然 提起 附加题 分享海报 保存海报 分享链接 " +
+    "先问 为什么突然提起 前女友 前男友 分手前 为什么 突然提起 突然 提起 附加题 分享海报 保存海报 分享链接 " +
     "邀请朋友来猜 我也要出题 我的答卷 最近答卷 出一份卷子 接朋友的卷子 换个人答题 封好卷子 " +
     "下一题 上一题 不挂科 默契天梯 怎么做 怎么选 可不答 点选 备选 跳过 直接交卷 交卷 " +
     "出自己的卷子 自己的 看对错 四字答案 四个字 小可爱 就此作废 作废 约定 明确拒绝 " +
