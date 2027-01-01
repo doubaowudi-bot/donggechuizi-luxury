@@ -3137,6 +3137,7 @@
     const chars = Array.from(first);
     return "第 1 题：" + chars.slice(0, 16).join("") + (chars.length > 16 ? "…" : "");
   }
+  let libPerPage = 4;
   function libraryView() {
     const mine = libTab === "mine",
       all = Object.values(store.quizzes)
@@ -3148,14 +3149,14 @@
           : Array.isArray(store.attempts[x.quiz.id]) &&
             store.attempts[x.quiz.id].length,
       ),
-      pages = Math.max(1, Math.ceil(list.length / 4));
+      pages = Math.max(1, Math.ceil(list.length / libPerPage));
     libPage = Math.min(libPage, pages - 1);
     return `${header("", "home")}<h1 class="big-heading">我的卷子</h1>
      <nav class="tabs"><button data-tab="mine" aria-pressed="${mine}">我出的</button><button data-tab="played" aria-pressed="${!mine}">我答过的</button></nav>
      <div class="library-list">${
        list.length
          ? list
-             .slice(libPage * 4, libPage * 4 + 4)
+             .slice(libPage * libPerPage, libPage * libPerPage + libPerPage)
              .map(
                (x) =>
                  `<button class="library-item" data-open="${esc(x.quiz.id)}">${avatar(x.quiz.ownerAvatar)}<span class="library-copy"><strong>${esc(x.quiz.ownerName)} 的卷子</strong><small class="library-meta"><span class="library-meta-part">${mine ? (x.quiz.bonus ? "已封卷 · 10 题＋附加题" : "已封卷 · 10 题") : "查看答题记录"}</span><span class="library-meta-part library-date">${esc(libTime(x.createdAt))}</span></small><small class="library-summary">${esc(libSummary(x.quiz))}</small></span>${icon("right")}</button>`,
@@ -3178,6 +3179,83 @@
      <p class="tiny-flow">你出题 ${icon("right")} 朋友猜 ${icon("right")} 看默契</p><p class="guide">出题点「出一份卷子」，答题点「接朋友的卷子」</p>
      <div class="home-actions">${unfinishedDraft() ? primary("继续出题", "begin") : draftIsSealed() || homeShowsSealed() ? primary("查看我的卷子", "begin") : primary(started ? "继续出题" : "出一份卷子", "begin")}<button class="secondary" data-action="import">接朋友的卷子${icon("upRight")}</button></div>`;
   }
+  function fitLibrary() {
+    if (state.page !== "library") return false;
+    const current = screen.querySelector('.view[data-page="library"]');
+    if (!current) return false;
+    const oldSize = libPerPage, oldPage = libPage;
+    const probe = document.createElement("div");
+    probe.className = "view";
+    probe.dataset.page = "library";
+    libPerPage = Number.MAX_SAFE_INTEGER;
+    libPage = 0;
+    probe.innerHTML = libraryView();
+    libPerPage = oldSize;
+    libPage = oldPage;
+
+    const rows = [...probe.querySelectorAll(".library-item")];
+    let size = 4;
+    if (rows.length > 1) {
+      const action = probe.querySelector(".action-bar");
+      let pager = probe.querySelector(".pager");
+      if (!pager) {
+        pager = document.createElement("div");
+        pager.className = "pager";
+        pager.innerHTML = '<button aria-label="上一页" disabled>' + icon("left") + '</button>1 / 2<button aria-label="下一页">' + icon("right") + "</button>";
+        action.before(pager);
+      }
+      current.style.display = "none";
+      screen.append(probe);
+      try {
+        const heights = rows.map((row) => row.getBoundingClientRect().height);
+        const vs = getComputedStyle(probe);
+        let overhead = (parseFloat(vs.paddingTop) || 0) + (parseFloat(vs.paddingBottom) || 0);
+        for (const child of probe.children) {
+          if (child === pager) continue;
+          const cs = getComputedStyle(child);
+          overhead += child.getBoundingClientRect().height +
+            (child === action ? 0 : parseFloat(cs.marginTop) || 0) +
+            (parseFloat(cs.marginBottom) || 0);
+        }
+        overhead -= heights.reduce((a, b) => a + b, 0);
+        const gap = parseFloat(vs.rowGap) || 0;
+        overhead += gap * Math.max(0, probe.children.length - 2);
+        const ps = getComputedStyle(pager);
+        const pagerHeight = pager.getBoundingClientRect().height +
+          (parseFloat(ps.marginTop) || 0) + (parseFloat(ps.marginBottom) || 0) + gap;
+        const available = screen.clientHeight - 3;
+        const divider = parseFloat(getComputedStyle(rows[1]).borderTopWidth) || 0;
+        const fits = (n) => {
+          const paged = rows.length > n;
+          for (let i = 0; i < rows.length; i += n) {
+            let sum = i > 0 ? -divider : 0;
+            for (let j = i; j < Math.min(rows.length, i + n); j++) sum += heights[j];
+            if (overhead + (paged ? pagerHeight : 0) + sum > available) return false;
+          }
+          return true;
+        };
+        size = 1;
+        for (let n = Math.min(4, rows.length); n >= 1; n--) {
+          if (fits(n)) {
+            size = n === rows.length ? 4 : n;
+            break;
+          }
+        }
+      } finally {
+        probe.remove();
+        current.style.removeProperty("display");
+      }
+    }
+    if (size !== oldSize) {
+      libPerPage = size;
+      const pages = Math.max(1, Math.ceil(rows.length / size));
+      libPage = Math.max(0, Math.min(Math.floor((oldPage * oldSize) / size), pages - 1));
+      current.innerHTML = libraryView();
+      return true;
+    }
+    return false;
+  }
+
   function render() {
     const page = state.page;
     let html = "";
@@ -3193,6 +3271,7 @@
     const previous = focusBefore?.dataset.action,
       active = document.activeElement?.dataset.action;
     screen.innerHTML = `<div class="view" data-page="${page}">${html}</div>`;
+    if (page === "library") fitLibrary();
     const title =
       $("h1", screen)?.textContent ||
       $(".context", screen)?.textContent ||
@@ -4724,6 +4803,32 @@
         }),
       );
   }
+
+  let luxuryLibraryViewport = "";
+  function refitLuxuryLibrary() {
+    if (state.page !== "library") return;
+    const active = document.activeElement;
+    let selector = null;
+    if (active && screen.contains(active)) {
+      if (active.matches("[data-lib-page]")) selector = '[aria-label="' + active.getAttribute("aria-label") + '"]';
+      else if (active.matches("[data-tab]")) selector = '[data-tab="' + active.dataset.tab + '"]';
+      else if (active.matches("[data-action]")) selector = '[data-action="' + active.dataset.action + '"]';
+    }
+    const toasted = !$("#toast").hidden;
+    if (toasted) clearLuxToastSpace();
+    if (fitLibrary() && selector) $(selector, screen)?.focus({ preventScroll: true });
+    if (toasted) placeLuxToast();
+  }
+  function checkLuxuryLibraryViewport() {
+    updateViewport();
+    const key = innerWidth + "x" + innerHeight + "x" + screen.clientHeight;
+    if (key === luxuryLibraryViewport) return;
+    luxuryLibraryViewport = key;
+    requestAnimationFrame(refitLuxuryLibrary);
+  }
+  window.addEventListener("resize", checkLuxuryLibraryViewport);
+  window.visualViewport?.addEventListener("resize", checkLuxuryLibraryViewport);
+  document.fonts?.ready.then(() => refitLuxuryLibrary());
 
   window.visualViewport?.addEventListener("resize", updateViewport);
   window.visualViewport?.addEventListener("scroll", updateViewport);

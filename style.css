@@ -1262,3 +1262,37 @@ body.lux-toast-reserved #app .app-footer { order: 1; }
   [data-page=review] .choices:not(.boolean-choices) .choice:has(.choice-tag) .choice-letter { grid-row: 1 / span 2; justify-self: center; }
   [data-page=review] .choices:not(.boolean-choices) .choice:has(.choice-tag) .choice-tag { grid-column: 2; margin-top: 2px; line-height: 1.2; font-size: .6875rem; }
 }
+
+/* Keep library entries and pagination fully visible on short phones. */
+@media (max-height: 760px) {
+  [data-page="library"] .library-item { padding-block: 10px; }
+  [data-page="library"] .pager { margin-top: 8px; margin-bottom: 2px; }
+}
+@media (max-height: 590px) {
+  [data-page="library"] .step-head { margin-bottom: 4px; }
+  [data-page="library"] .library-item { padding-block: 8px; }
+  [data-page="library"] .library-copy small { margin-top: 2px; line-height: 1.35; }
+  [data-page="library"] .pager { margin-top: 6px; }
+}
+
+/* Keep the library action below its pagination while a notification is visible. */
+body.lux-toast-reserved #app [data-page="library"] .action-bar {
+  position: static;
+}
+.library-copy strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+@media (max-height: 590px) {
+  [data-page="library"] .library-copy strong {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  [data-page="library"] .library-copy .wb {
+    white-space: inherit !important;
+  }
+}
